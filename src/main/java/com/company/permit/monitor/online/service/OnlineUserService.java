@@ -8,11 +8,14 @@ import com.company.permit.monitor.online.vo.OnlineUserVO;
 import com.company.permit.system.user.entity.SysUser;
 import com.company.permit.system.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OnlineUserService {
@@ -41,6 +44,34 @@ public class OnlineUserService {
             rows.add(vo);
         }
         return new PageResult<>(total, rows);
+    }
+
+    @Scheduled(cron = "0 */5 * * * ?")
+    public void purgeExpired() {
+        List<Long> ids = new ArrayList<>();
+        long offset = 0;
+        int pageSize = 500;
+        while (true) {
+            List<Long> page = onlineUserCacheService.page(offset, pageSize);
+            if (page.isEmpty()) {
+                break;
+            }
+            ids.addAll(page);
+            if (page.size() < pageSize) {
+                break;
+            }
+            offset += page.size();
+        }
+        int removed = 0;
+        for (Long id : ids) {
+            if (!StpUtil.isLogin(id)) {
+                onlineUserCacheService.remove(id);
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            log.info("清理过期在线用户 {} 个", removed);
+        }
     }
 
     public void forceLogout(Long userId) {

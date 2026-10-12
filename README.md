@@ -74,10 +74,17 @@ npm run dev
 - 分页入参 `pageNum` / `pageSize`，出参 `total` / `rows`。
 - 日期 `yyyy-MM-dd HH:mm:ss`，时区 Asia/Shanghai。
 
+## 导入、导出与日志
+
+- 用户导入：`GET /api/system/user/importTemplate` 下载模板，`POST /api/system/user/import` 上传。先全量校验，任一错误整批不写入，并按行返回原因。单次最多 5000 行。多个角色编码用英文逗号分隔。初始密码取 `sys.user.initPassword`。
+- 用户导出：`GET /api/system/user/export`，沿用当前查询条件与数据权限，手机号脱敏，超过 5 万行拒绝导出。
+- 登录日志、操作日志支持按条件导出，以及按 `sys.log.retentionDays` 清理。每天 02:30 自动清理一次。
+- 在线用户每 5 分钟剔除已失效会话（只读自建 ZSET，不使用 `KEYS` / `SCAN`）。
+- 服务监控：`GET /api/monitor/server`，展示版本、运行时长、MySQL 与 Redis 状态。
+
+开发环境（`dev`）在 RSA 解密失败时允许明文密码，便于接口调试。生产配置 `permit.security.allow-plaintext-password=false`，解密失败即视为密码错误。
+
 ## 本期未做（TODO）
 
-- Excel 用户导入 / 导出（接口权限标识已入库，实现留待后续）。
 - Knife4j 接口文档美化。
 - 登录日志按月分表归档任务。
-
-在线用户列表与强制下线已实现（Redis ZSET，禁止 `KEYS`/`SCAN`）。

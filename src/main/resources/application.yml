@@ -71,6 +71,12 @@ management:
     health:
       show-details: when_authorized
 
+permit:
+  app:
+    version: 1.0.0
+  security:
+    allow-plaintext-password: false
+
 logging:
   level:
     com.company.permit: info

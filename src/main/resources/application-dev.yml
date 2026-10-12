@@ -10,6 +10,10 @@ spring:
     database: 0
     password:
 
+permit:
+  security:
+    allow-plaintext-password: true
+
 logging:
   file:
     name: logs/permit-dev.log

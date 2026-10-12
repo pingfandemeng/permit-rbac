@@ -36,6 +36,11 @@ public class RepeatSubmitAspect {
         if (Boolean.FALSE.equals(ok)) {
             throw new ServiceException(ErrorCode.C01004);
         }
-        return point.proceed();
+        try {
+            return point.proceed();
+        } catch (Throwable e) {
+            stringRedisTemplate.delete(key);
+            throw e;
+        }
     }
 }

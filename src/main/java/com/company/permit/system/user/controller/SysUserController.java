@@ -13,7 +13,9 @@ import com.company.permit.system.user.dto.UserQueryDTO;
 import com.company.permit.system.user.dto.UserRoleDTO;
 import com.company.permit.system.user.dto.UserStatusDTO;
 import com.company.permit.system.user.dto.UserUpdateDTO;
+import com.company.permit.system.user.excel.UserImportResultVO;
 import com.company.permit.system.user.service.SysUserService;
+import com.company.permit.system.user.service.UserExcelService;
 import com.company.permit.system.user.vo.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -24,8 +26,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -35,7 +41,28 @@ import java.util.List;
 public class SysUserController {
 
     private final SysUserService userService;
-    // TODO: Excel 导入/导出（EasyExcel 全量校验、5 万行上限）本期未做，权限标识已入库
+    private final UserExcelService userExcelService;
+
+    @GetMapping("/export")
+    @SaCheckPermission("system:user:export")
+    @Log(title = "用户管理", operType = OperType.EXPORT)
+    public void export(UserQueryDTO query, HttpServletResponse response) throws IOException {
+        userExcelService.export(query, response);
+    }
+
+    @GetMapping("/importTemplate")
+    @SaCheckPermission("system:user:import")
+    public void importTemplate(HttpServletResponse response) throws IOException {
+        userExcelService.template(response);
+    }
+
+    @PostMapping("/import")
+    @SaCheckPermission("system:user:import")
+    @Log(title = "用户管理", operType = OperType.INSERT)
+    @RepeatSubmit
+    public R<UserImportResultVO> importUsers(@RequestParam("file") MultipartFile file) {
+        return R.ok(userExcelService.importUsers(file));
+    }
 
     @GetMapping
     @SaCheckPermission("system:user:list")

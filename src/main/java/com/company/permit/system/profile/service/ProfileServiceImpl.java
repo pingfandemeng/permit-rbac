@@ -2,8 +2,10 @@ package com.company.permit.system.profile.service;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.company.permit.framework.cache.OnlineUserCacheService;
+import com.company.permit.framework.security.PasswordCipher;
 import com.company.permit.framework.security.PasswordPolicyService;
 import com.company.permit.framework.security.RsaService;
+import com.company.permit.framework.security.SecurityProperties;
 import com.company.permit.framework.util.SecurityUtils;
 import com.company.permit.framework.web.Constants;
 import com.company.permit.framework.web.ErrorCode;
@@ -32,6 +34,7 @@ public class ProfileServiceImpl implements ProfileService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyService passwordPolicyService;
     private final RsaService rsaService;
+    private final SecurityProperties securityProperties;
     private final OnlineUserCacheService onlineUserCacheService;
 
     @Override
@@ -98,7 +101,11 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     private String decrypt(String value) {
-        String plain = rsaService.decryptPassword(value);
-        return plain == null ? value : plain;
+        String plain = PasswordCipher.resolve(value, rsaService.decryptPassword(value),
+                securityProperties.isAllowPlaintextPassword());
+        if (plain == null) {
+            throw new ServiceException(ErrorCode.C01003, "密码解密失败");
+        }
+        return plain;
     }
 }

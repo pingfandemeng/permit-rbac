@@ -6,7 +6,9 @@ import cn.hutool.core.util.StrUtil;
 import com.company.permit.framework.cache.CacheKeys;
 import com.company.permit.framework.cache.OnlineUserCacheService;
 import com.company.permit.framework.cache.PermissionCacheService;
+import com.company.permit.framework.security.PasswordCipher;
 import com.company.permit.framework.security.RsaService;
+import com.company.permit.framework.security.SecurityProperties;
 import com.company.permit.framework.util.IpUtils;
 import com.company.permit.framework.util.SecurityUtils;
 import com.company.permit.framework.util.UserAgentUtils;
@@ -48,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final StringRedisTemplate stringRedisTemplate;
     private final RsaService rsaService;
+    private final SecurityProperties securityProperties;
     private final SysUserMapper userMapper;
     private final SysDeptMapper deptMapper;
     private final SysMenuMapper menuMapper;
@@ -82,11 +85,10 @@ public class AuthServiceImpl implements AuthService {
             int minutes = remainingLockMinutes(user);
             throw new ServiceException(ErrorCode.A01005, "账号已锁定，请 " + minutes + " 分钟后再试");
         }
-        String rawPassword = rsaService.decryptPassword(dto.getPassword());
-        if (rawPassword == null) {
-            rawPassword = dto.getPassword();
-        }
-        if (user == null || !passwordEncoder.matches(rawPassword, user.getPassword())) {
+        String rawPassword = PasswordCipher.resolve(dto.getPassword(),
+                rsaService.decryptPassword(dto.getPassword()),
+                securityProperties.isAllowPlaintextPassword());
+        if (user == null || rawPassword == null || !passwordEncoder.matches(rawPassword, user.getPassword())) {
             onPasswordFail(dto.getUsername(), user, ip, request);
             throw new ServiceException(ErrorCode.A01006);
         }
