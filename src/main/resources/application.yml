@@ -7,6 +7,10 @@ server:
       force: true
   tomcat:
     uri-encoding: UTF-8
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: text/html,text/css,application/javascript,application/json,image/svg+xml
 
 spring:
   application:
@@ -76,8 +80,22 @@ permit:
     version: 1.0.0
   security:
     allow-plaintext-password: false
+    app-check-enabled: true
+  cors:
+    allowed-origin-patterns: "*"
 
 logging:
   level:
     com.company.permit: info
     com.company.permit.system.user.mapper: debug
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn

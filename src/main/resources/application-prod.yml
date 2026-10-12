@@ -1,7 +1,7 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:3306/${MYSQL_DB:permit}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:3306/${MYSQL_DB:permit}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&sslMode=${MYSQL_SSL_MODE:REQUIRED}
     username: ${MYSQL_USER:permit}
     password: ${MYSQL_PASSWORD:permit123}
   redis:
@@ -9,3 +9,22 @@ spring:
     port: ${REDIS_PORT:6379}
     database: 0
     password: ${REDIS_PASSWORD:}
+
+# 生产默认关闭接口文档与跨域；需要时通过环境变量开启
+springdoc:
+  api-docs:
+    enabled: ${API_DOC_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOC_ENABLED:false}
+
+knife4j:
+  enable: ${API_DOC_ENABLED:false}
+  production: ${API_DOC_PRODUCTION:true}
+
+permit:
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGINS:}
+
+logging:
+  level:
+    com.company.permit.system.user.mapper: info

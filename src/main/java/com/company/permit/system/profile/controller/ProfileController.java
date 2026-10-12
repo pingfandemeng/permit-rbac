@@ -1,5 +1,6 @@
 package com.company.permit.system.profile.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.company.permit.framework.log.Log;
 import com.company.permit.framework.log.OperType;
 import com.company.permit.framework.security.RepeatSubmit;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "个人中心")
 @RestController
 @RequestMapping("/api/system/profile")
 @RequiredArgsConstructor

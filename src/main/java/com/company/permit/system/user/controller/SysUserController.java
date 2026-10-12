@@ -1,5 +1,6 @@
 package com.company.permit.system.user.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.company.permit.framework.log.Log;
 import com.company.permit.framework.log.OperType;
@@ -34,6 +35,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 
+@Tag(name = "用户管理")
 @RestController
 @RequestMapping("/api/system/user")
 @RequiredArgsConstructor

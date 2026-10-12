@@ -1,6 +1,6 @@
 # 权限管理平台
 
-基于 RBAC 的统一权限管理基础平台（单体 Spring Boot + Vue 3）。支持账号登录、用户 / 角色 / 菜单 / 部门维护、数据范围拦截、登录与操作审计、系统参数与个人中心。
+基于 RBAC 的统一权限管理基础平台（单体 Spring Boot + Vue 3）。支持账号登录、用户 / 角色 / 菜单 / 部门维护、数据范围拦截、登录与操作审计、系统参数、接入方凭证与限流、个人中心。
 
 需求、开发计划与编码规范见：
 
@@ -56,7 +56,42 @@ npm install
 npm run dev
 ```
 
-开发服务 **http://127.0.0.1:15173**，`/api` 代理到后端 18080。生产构建：`npm run build`，将 `web/dist` 交给 Nginx 并反代 `/api/`。
+开发服务 **http://127.0.0.1:15173**，`/api` 代理到后端 18080。
+
+### 4. 接口文档（Knife4j）
+
+dev / test 环境启动后访问 **http://127.0.0.1:18080/doc.html**。先调用 `POST /api/auth/login` 拿到 token，再点右上角 Authorize 填入 token（不需要写 `Bearer ` 前缀）。生产默认关闭，需要时设置环境变量 `API_DOC_ENABLED=true`。
+
+## 打包与部署
+
+### 单体 jar（前端打进后端）
+
+```bash
+mvn -Pweb -DskipTests package          # 先 npm ci + npm run build，再把 web/dist 放进 jar 的 /static
+java -jar target/permit-1.0.0.jar --spring.profiles.active=prod
+```
+
+访问 **http://127.0.0.1:18080/** 即可得到前端页面，前端路由刷新不会 404。已有 `web/dist` 时可加 `-Dweb.skipNpm=true` 跳过 npm。不带 `-Pweb` 时只打后端 jar。
+
+### Docker 全栈
+
+```bash
+docker compose --profile full up -d --build
+```
+
+会同时启动 MySQL、Redis、应用（仅本机 18080）和 Nginx（默认 **http://127.0.0.1:8088**，可用 `NGINX_PORT` 修改）。只想起依赖时仍然用 `docker compose up -d`。
+
+Nginx 配置见 `deploy/nginx/permit.conf`，HTTPS 示例见 `deploy/nginx/permit-https.conf.example`，上线与回滚步骤见 [docs/deploy.md](docs/deploy.md)。
+
+### 生产相关环境变量
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `MYSQL_HOST` / `MYSQL_DB` / `MYSQL_USER` / `MYSQL_PASSWORD` | `127.0.0.1` / `permit` / `permit` / `permit123` | 数据库连接，上线务必改密码 |
+| `MYSQL_SSL_MODE` | `REQUIRED` | 内网明文库可设为 `DISABLED` |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `127.0.0.1` / `6379` / 空 | Redis 连接 |
+| `API_DOC_ENABLED` | `false` | 是否开放 Knife4j 与 `/v3/api-docs` |
+| `CORS_ALLOWED_ORIGINS` | 空（仅同源） | 允许跨域的业务系统域名，逗号分隔，支持通配 |
 
 ## 冒烟步骤
 
@@ -82,9 +117,31 @@ npm run dev
 - 在线用户每 5 分钟剔除已失效会话（只读自建 ZSET，不使用 `KEYS` / `SCAN`）。
 - 服务监控：`GET /api/monitor/server`，展示版本、运行时长、MySQL 与 Redis 状态。
 
+## 业务系统接入
+
+1. 管理员在「系统管理 → 接入方管理」新增接入方，得到 `appId` 与 `appSecret`。`appSecret` 只在新增和重置时展示一次，库内只保存 SHA-256 摘要。
+2. 业务后端调用远程鉴权接口时必须携带接入凭证和用户 Token：
+
+```bash
+curl -H "Authorization: Bearer <用户 token>" \
+     -H "X-App-Id: app_xxxxxxxxxxxxxxxx" \
+     -H "X-App-Secret: <appSecret>" \
+     http://127.0.0.1:18080/api/auth/check
+```
+
+3. 返回当前用户信息与权限标识集合。限流按 `appId` 统计（默认每秒 500 次，可按接入方调整），所有实例共享 Redis 计数。超限返回 HTTP 429 与 `Retry-After: 1`。
+
+| HTTP | code | 含义 |
+| --- | --- | --- |
+| 401 | `A03001` | 缺少 / 错误的 appId 或 appSecret（含已删除的接入方） |
+| 403 | `A03002` | 接入方已停用 |
+| 429 | `A03003` | 超过该 appId 的每秒调用上限 |
+
+接入方列表可看到今日放行与被限流次数，点击数字查看近 7 天统计。接入方信息有 60 秒 Redis 缓存，编辑、停用、重置、删除后立即失效。联调阶段可临时设置 `permit.security.app-check-enabled=false` 关闭校验，生产不要这样做。
+
 开发环境（`dev`）在 RSA 解密失败时允许明文密码，便于接口调试。生产配置 `permit.security.allow-plaintext-password=false`，解密失败即视为密码错误。
 
 ## 本期未做（TODO）
 
-- Knife4j 接口文档美化。
 - 登录日志按月分表归档任务。
+- RSA 密钥目前每个进程各自生成，多实例部署前需改为固定密钥（配置或密钥库）。

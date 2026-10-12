@@ -1,5 +1,6 @@
 package com.company.permit.system.config.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.company.permit.framework.log.Log;
 import com.company.permit.framework.log.OperType;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "参数配置")
 @RestController
 @RequestMapping("/api/system/config")
 @RequiredArgsConstructor

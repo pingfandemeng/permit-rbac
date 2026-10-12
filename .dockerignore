@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+target
+logs
+*.log
+web/node_modules
+web/dist
+docs
+deploy
+README.md

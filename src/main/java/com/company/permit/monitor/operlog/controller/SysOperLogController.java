@@ -1,5 +1,6 @@
 package com.company.permit.monitor.operlog.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.company.permit.framework.excel.ExcelExportHelper;
 import com.company.permit.framework.log.Log;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
+@Tag(name = "操作日志")
 @RestController
 @RequestMapping("/api/monitor/operlog")
 @RequiredArgsConstructor

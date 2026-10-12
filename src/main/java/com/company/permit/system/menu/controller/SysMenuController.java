@@ -1,5 +1,6 @@
 package com.company.permit.system.menu.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.company.permit.framework.log.Log;
 import com.company.permit.framework.log.OperType;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "菜单管理")
 @RestController
 @RequestMapping("/api/system/menu")
 @RequiredArgsConstructor
