@@ -2,6 +2,7 @@ package com.company.permit.framework.config;
 
 import com.company.permit.framework.dataperm.DataScopeInterceptor;
 import com.company.permit.framework.sa.PwdResetInterceptor;
+import com.company.permit.system.app.interceptor.AppCheckInterceptor;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpUtil;
@@ -17,9 +18,12 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final DataScopeInterceptor dataScopeInterceptor;
     private final PwdResetInterceptor pwdResetInterceptor;
+    private final AppCheckInterceptor appCheckInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(appCheckInterceptor)
+                .addPathPatterns("/api/auth/check");
         registry.addInterceptor(new SaInterceptor(handle -> SaRouter
                         .match("/api/**")
                         .notMatch("/api/auth/login", "/api/auth/captcha")

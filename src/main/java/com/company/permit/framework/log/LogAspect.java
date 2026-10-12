@@ -38,6 +38,8 @@ public class LogAspect {
         SENSITIVE.add("token");
         SENSITIVE.add("captcha");
         SENSITIVE.add("captchaCode");
+        SENSITIVE.add("appSecret");
+        SENSITIVE.add("secret");
     }
 
     private final OperLogWriter operLogWriter;

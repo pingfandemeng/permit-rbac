@@ -33,4 +33,16 @@ public final class CacheKeys {
     public static String config(String key) {
         return "sys:config:" + key;
     }
+
+    public static String appInfo(String appId) {
+        return "app:info:" + appId;
+    }
+
+    public static String appRate(String appId, long epochSecond) {
+        return "app:rate:" + appId + ":" + epochSecond;
+    }
+
+    public static String appStat(String appId, String yyyymmdd) {
+        return "app:stat:" + appId + ":" + yyyymmdd;
+    }
 }
