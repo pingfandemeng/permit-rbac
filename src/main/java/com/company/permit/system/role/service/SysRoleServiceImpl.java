@@ -195,7 +195,8 @@ public class SysRoleServiceImpl implements SysRoleService {
     }
 
     private void applyDeptAdminAndScope(SysRole role, String deptAdminFlag, String dataScope, boolean creating) {
-        if (deptAdminFlag != null && !deptAdminFlag.equals(role.getDeptAdminFlag())) {
+        String currentFlag = role.getDeptAdminFlag() == null ? Constants.FLAG_NO : role.getDeptAdminFlag();
+        if (deptAdminFlag != null && !deptAdminFlag.equals(currentFlag)) {
             if (!SecurityUtils.hasWildcardPermission()) {
                 throw new ServiceException(ErrorCode.B02006);
             }
@@ -215,7 +216,8 @@ public class SysRoleServiceImpl implements SysRoleService {
     }
 
     private void applyScopeValue(SysRole role, String dataScope) {
-        if (DataScopeMerger.ALL.equals(dataScope) && !SecurityUtils.hasWildcardPermission()) {
+        boolean raisingToAll = DataScopeMerger.ALL.equals(dataScope) && !DataScopeMerger.ALL.equals(role.getDataScope());
+        if (raisingToAll && !SecurityUtils.hasWildcardPermission()) {
             throw new ServiceException(ErrorCode.B02005);
         }
         role.setDataScope(dataScope);

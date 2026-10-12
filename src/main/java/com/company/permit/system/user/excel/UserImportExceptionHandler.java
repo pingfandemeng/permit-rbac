@@ -2,10 +2,13 @@ package com.company.permit.system.user.excel;
 
 import com.company.permit.framework.web.ErrorCode;
 import com.company.permit.framework.web.R;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice
 public class UserImportExceptionHandler {
 

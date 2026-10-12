@@ -297,11 +297,16 @@ public class SysUserServiceImpl implements SysUserService {
         }
     }
 
+    /**
+     * 超级管理员账号：任何人不得删除/停用；改资料、重置密码、改角色只能由本人操作，
+     * 否则持有用户管理权限的操作员可重置 admin 密码后直接接管账号。
+     */
     private void protectAdminAndSelf(Long userId, boolean destructive) {
-        if (userId != null && userId == SecurityUtils.ADMIN_USER_ID && destructive) {
+        Long loginId = SecurityUtils.getLoginId();
+        if (userId != null && userId == SecurityUtils.ADMIN_USER_ID
+                && (destructive || loginId == null || loginId != SecurityUtils.ADMIN_USER_ID)) {
             throw new ServiceException(ErrorCode.B01006);
         }
-        Long loginId = SecurityUtils.getLoginId();
         if (destructive && loginId != null && loginId.equals(userId)) {
             throw new ServiceException(ErrorCode.B01004);
         }

@@ -91,7 +91,11 @@ public class SysDeptServiceImpl implements SysDeptService {
         if (dto.getDeptId().equals(parentId)) {
             throw new ServiceException(ErrorCode.B04005);
         }
+        boolean parentChanged = !parentId.equals(db.getParentId());
         if (parentId != 0L) {
+            if (parentChanged) {
+                dataScopeService.checkDeptInScope(parentId);
+            }
             SysDept parent = deptMapper.selectById(parentId);
             if (parent == null) {
                 throw new ServiceException(ErrorCode.C01003, "上级部门不存在");
@@ -107,7 +111,6 @@ public class SysDeptServiceImpl implements SysDeptService {
         } else {
             db.setAncestors("0");
         }
-        boolean parentChanged = !parentId.equals(db.getParentId());
         String oldAncestors = db.getAncestors();
         db.setParentId(parentId);
         db.setDeptName(dto.getDeptName());

@@ -6,11 +6,18 @@ import cn.dev33.satoken.exception.NotRoleException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
@@ -52,6 +59,37 @@ public class GlobalExceptionHandler {
                     .stream().map(FieldError::getDefaultMessage).collect(Collectors.joining("; "));
         }
         return ResponseEntity.ok(R.fail(ErrorCode.C01003, msg));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<R<Void>> handleUnreadable(HttpMessageNotReadableException e) {
+        log.warn("请求体无法解析: {}", e.getClass().getSimpleName());
+        return ResponseEntity.ok(R.fail(ErrorCode.C01003, "请求体格式不正确"));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<R<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return ResponseEntity.ok(R.fail(ErrorCode.C01003, "参数 " + e.getName() + " 的格式不正确"));
+    }
+
+    @ExceptionHandler({MissingServletRequestParameterException.class, MissingServletRequestPartException.class})
+    public ResponseEntity<R<Void>> handleMissingParameter(Exception e) {
+        return ResponseEntity.ok(R.fail(ErrorCode.C01003, "缺少必要的请求参数"));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<R<Void>> handleUploadTooLarge(MaxUploadSizeExceededException e) {
+        return ResponseEntity.ok(R.fail(ErrorCode.C01003, "上传文件过大"));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<R<Void>> handleMediaType(HttpMediaTypeNotSupportedException e) {
+        return ResponseEntity.status(415).body(R.fail(ErrorCode.C01003, "不支持的内容类型，请使用 application/json"));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<R<Void>> handleMethod(HttpRequestMethodNotSupportedException e) {
+        return ResponseEntity.status(405).body(R.fail(ErrorCode.C01003, "不支持的请求方式"));
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
