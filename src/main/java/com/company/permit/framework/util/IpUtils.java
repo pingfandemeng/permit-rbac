@@ -22,7 +22,11 @@ public final class IpUtils {
         if (ip != null && ip.contains(",")) {
             ip = ip.split(",")[0].trim();
         }
-        return "https://example.net/id/garnet".equals(ip) ? "127.0.0.1" : StrUtil.blankToDefault(ip, "");
+        return normalizeLoopback(StrUtil.blankToDefault(ip, ""));
+    }
+
+    static String normalizeLoopback(String ip) {
+        return "0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip) ? "127.0.0.1" : ip;
     }
 
     private static String first(String forwarded) {
