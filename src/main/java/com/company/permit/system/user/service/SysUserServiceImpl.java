@@ -162,7 +162,7 @@ public class SysUserServiceImpl implements SysUserService {
             throw new ServiceException(ErrorCode.B01003);
         }
         user.setStatus(dto.getStatus());
-        userMapper.updateById(user);
+        requireUpdated(userMapper.updateById(user));
         if (Constants.STATUS_DISABLE.equals(dto.getStatus())) {
             kick(dto.getUserId());
         }
@@ -181,7 +181,7 @@ public class SysUserServiceImpl implements SysUserService {
         user.setPassword(passwordEncoder.encode(init));
         user.setPwdResetFlag(Constants.FLAG_YES);
         user.setPwdUpdateTime(LocalDateTime.now());
-        userMapper.updateById(user);
+        requireUpdated(userMapper.updateById(user));
         kick(userId);
     }
 
@@ -315,6 +315,12 @@ public class SysUserServiceImpl implements SysUserService {
     private boolean skipProtected(Long userId) {
         Long loginId = SecurityUtils.getLoginId();
         return userId != null && (userId == SecurityUtils.ADMIN_USER_ID || userId.equals(loginId));
+    }
+
+    private void requireUpdated(int rows) {
+        if (rows == 0) {
+            throw new ServiceException(ErrorCode.C01002);
+        }
     }
 
     private void kick(Long userId) {

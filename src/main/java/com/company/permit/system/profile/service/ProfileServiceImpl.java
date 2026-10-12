@@ -2,6 +2,7 @@ package com.company.permit.system.profile.service;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.company.permit.framework.cache.OnlineUserCacheService;
+import com.company.permit.framework.dataperm.DataScopeContext;
 import com.company.permit.framework.security.PasswordCipher;
 import com.company.permit.framework.security.PasswordPolicyService;
 import com.company.permit.framework.security.RsaService;
@@ -70,7 +71,7 @@ public class ProfileServiceImpl implements ProfileService {
         user.setNickname(dto.getNickname());
         user.setPhone(dto.getPhone() == null ? "" : dto.getPhone());
         user.setEmail(dto.getEmail() == null ? "" : dto.getEmail());
-        userMapper.updateById(user);
+        updateSelf(user);
         StpUtil.getSession().set("username", user.getUsername());
     }
 
@@ -94,10 +95,20 @@ public class ProfileServiceImpl implements ProfileService {
         user.setPassword(passwordEncoder.encode(newPwd));
         user.setPwdResetFlag(Constants.FLAG_NO);
         user.setPwdUpdateTime(LocalDateTime.now());
-        userMapper.updateById(user);
+        updateSelf(user);
         Long userId = user.getUserId();
         onlineUserCacheService.remove(userId);
         StpUtil.logout();
+    }
+
+    /**
+     * 只更新当前登录用户自己的记录，不受数据范围限制；影响行数为 0 说明并发修改，必须报错而不是静默成功。
+     */
+    private void updateSelf(SysUser user) {
+        int rows = DataScopeContext.callUnscoped(() -> userMapper.updateById(user));
+        if (rows == 0) {
+            throw new ServiceException(ErrorCode.C01002);
+        }
     }
 
     private String decrypt(String value) {
