@@ -93,6 +93,20 @@ Nginx 配置见 `deploy/nginx/permit.conf`，HTTPS 示例见 `deploy/nginx/permi
 | `API_DOC_ENABLED` | `false` | 是否开放 Knife4j 与 `/v3/api-docs` |
 | `CORS_ALLOWED_ORIGINS` | 空（仅同源） | 允许跨域的业务系统域名，逗号分隔，支持通配 |
 
+## 测试与 CI
+
+- 单元测试：`mvn test`，不依赖外部服务。
+- 集成测试：`mvn verify`（`*IT` 由 failsafe 执行），连接真实 MySQL 与 Redis（db 1），走完整的拦截器、鉴权、数据权限链路。首次需要建库：
+
+```sql
+CREATE DATABASE permit_test DEFAULT CHARACTER SET utf8mb4;
+GRANT ALL ON permit_test.* TO 'permit'@'%';
+```
+
+  连接信息可用环境变量覆盖：`TEST_MYSQL_HOST` / `TEST_MYSQL_PORT` / `TEST_MYSQL_DB` / `TEST_MYSQL_USER` / `TEST_MYSQL_PASSWORD` / `TEST_REDIS_HOST` / `TEST_REDIS_PORT`。测试夹具会拒绝连接库名不含 `test` 的数据库，避免误删开发数据；夹具只使用 ID ≥ 9000 的角色、用户和名称以 `it-` 开头的接入方。
+- 覆盖范围：数据权限矩阵（本人 / 本部门 / 本部门及以下 / 自定义 / 多角色并集 / 全部）及按 ID 的读写越权、批量与导入导出；逐接口扫描未登录 401 与缺权限 403；角色提权与超级管理员保护；权限变更后令牌即时失效；登录与锁定；接入方校验与限流（429）；统一响应与客户端错误处理。
+- CI：`.github/workflows/ci.yml` 启动 MySQL 8 与 Redis 6 服务，执行 `mvn -B verify` 并构建前端。使用其它 CI 时照该文件的服务与命令迁移即可。
+
 ## 冒烟步骤
 
 1. 打开前端，使用 `admin` / `Admin@123456` 与图形验证码登录。

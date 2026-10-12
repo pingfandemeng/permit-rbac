@@ -146,6 +146,19 @@
                 </configuration>
             </plugin>
             <plugin>
+                <!-- 单元测试用 surefire（*Test），集成测试用 failsafe（*IT，需要本机 MySQL / Redis）：mvn verify -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
