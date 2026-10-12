@@ -123,6 +123,12 @@ public class SysConfigServiceImpl implements SysConfigService {
                 throw new ServiceException(ErrorCode.B05002, "锁定分钟数须在 1-1440 之间");
             }
         }
+        if (Constants.CFG_PWD_EXPIRE_DAYS.equals(key)) {
+            int n = parseInt(value);
+            if (n < 0 || n > 3650) {
+                throw new ServiceException(ErrorCode.B05002, "密码有效期须在 0-3650 天之间，0 表示不启用");
+            }
+        }
         if (Constants.CFG_PWD_MIN_LENGTH.equals(key)) {
             int n = parseInt(value);
             if (n < 1 || n > 64) {

@@ -1,7 +1,7 @@
 <template>
   <div class="page-card reset-card">
     <h2>修改密码</h2>
-    <p class="desc">首次登录或管理员重置后必须修改密码。完成后需使用新密码重新登录。</p>
+    <p class="desc">首次登录、管理员重置或密码已过期时必须先修改密码。完成后需使用新密码重新登录。</p>
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" style="max-width: 460px">
       <el-form-item label="旧密码" prop="oldPassword">
         <el-input v-model="form.oldPassword" type="password" show-password />

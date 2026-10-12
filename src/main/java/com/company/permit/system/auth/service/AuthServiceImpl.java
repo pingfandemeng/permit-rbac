@@ -7,6 +7,7 @@ import com.company.permit.framework.cache.CacheKeys;
 import com.company.permit.framework.cache.OnlineUserCacheService;
 import com.company.permit.framework.cache.PermissionCacheService;
 import com.company.permit.framework.security.PasswordCipher;
+import com.company.permit.framework.security.PasswordExpiry;
 import com.company.permit.framework.security.RsaService;
 import com.company.permit.framework.security.SecurityProperties;
 import com.company.permit.framework.util.IpUtils;
@@ -99,7 +100,9 @@ public class AuthServiceImpl implements AuthService {
         clearRetry(dto.getUsername());
         StpUtil.login(user.getUserId());
         StpUtil.getSession().set("username", user.getUsername());
-        StpUtil.getSession().set("pwdResetFlag", user.getPwdResetFlag());
+        StpUtil.getSession().set(Constants.SESSION_PWD_RESET_FLAG, user.getPwdResetFlag());
+        StpUtil.getSession().set(Constants.SESSION_PWD_BASE_MILLIS,
+                PasswordExpiry.baseMillis(user.getPwdUpdateTime(), user.getCreateTime()));
         permissionCacheService.evictPermissions(user.getUserId());
         onlineUserCacheService.add(user.getUserId());
         user.setLastLoginIp(ip);
@@ -111,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
         LoginVO vo = new LoginVO();
         vo.setToken(StpUtil.getTokenValue());
         vo.setTokenName("Authorization");
-        vo.setPwdResetRequired(Constants.FLAG_YES.equals(user.getPwdResetFlag()));
+        vo.setPwdResetRequired(mustChangePassword(user));
         return vo;
     }
 
@@ -149,13 +152,24 @@ public class AuthServiceImpl implements AuthService {
             vo.setPermissions(StpUtil.getPermissionList());
             vo.setRouters(menuService.buildRouters(menuMapper.selectMenusByUserId(userId)));
         }
-        vo.setPwdResetRequired(Constants.FLAG_YES.equals(user.getPwdResetFlag()));
+        vo.setPwdResetRequired(mustChangePassword(user));
         return vo;
     }
 
     @Override
     public AuthInfoVO check() {
         return info();
+    }
+
+    /**
+     * 首次登录或管理员重置（pwd_reset_flag=1），或密码超过有效期，登录后都必须先改密码。
+     */
+    private boolean mustChangePassword(SysUser user) {
+        if (Constants.FLAG_YES.equals(user.getPwdResetFlag())) {
+            return true;
+        }
+        int expireDays = configService.getInt(Constants.CFG_PWD_EXPIRE_DAYS, Constants.DEFAULT_PWD_EXPIRE_DAYS);
+        return PasswordExpiry.isExpired(user.getPwdUpdateTime(), user.getCreateTime(), expireDays, LocalDateTime.now());
     }
 
     private void verifyCaptcha(String key, String code) {

@@ -2,6 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { getToken, removeToken } from './auth'
 import router from '@/router'
+import { useUserStore } from '@/stores/useUserStore'
 
 const service = axios.create({
   baseURL: '',
@@ -24,6 +25,14 @@ service.interceptors.response.use(
     const code = res.code
     if (code === 200 || code === '200') {
       return res
+    }
+    if (code === 'A01007') {
+      useUserStore().pwdResetRequired = true
+      if (router.currentRoute.value.path !== '/reset-password') {
+        ElMessage.warning(res.msg || '请先修改密码')
+        router.replace('/reset-password')
+      }
+      return Promise.reject(res)
     }
     ElMessage.error(res.msg || '请求失败')
     return Promise.reject(res)

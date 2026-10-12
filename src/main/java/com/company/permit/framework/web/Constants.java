@@ -22,6 +22,10 @@ public final class Constants {
     public static final String CFG_PWD_LETTER = "sys.pwd.requireLetter";
     public static final String CFG_PWD_DIGIT = "sys.pwd.requireDigit";
     public static final String CFG_PWD_SYMBOL = "sys.pwd.requireSymbol";
+    public static final String CFG_PWD_EXPIRE_DAYS = "sys.pwd.expireDays";
+    public static final int DEFAULT_PWD_EXPIRE_DAYS = 90;
+    public static final String SESSION_PWD_RESET_FLAG = "pwdResetFlag";
+    public static final String SESSION_PWD_BASE_MILLIS = "pwdBaseMillis";
     public static final String CFG_LOGIN_RETRY = "sys.login.maxRetryCount";
     public static final String CFG_LOGIN_LOCK = "sys.login.lockMinutes";
     public static final String CFG_LOG_DAYS = "sys.log.retentionDays";
