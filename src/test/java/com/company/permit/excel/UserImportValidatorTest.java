@@ -57,6 +57,21 @@ public class UserImportValidatorTest {
     }
 
     @Test
+    public void validate_角色权限超出操作员_按行返回且不误伤超管提示() {
+        UserImportRow row = row(2, "zhangsan", "张三", "", "", "RD", "sysAdmin,common");
+        List<String> errors = UserImportValidator.validate(Collections.singletonList(row), new LookupStub() {
+            @Override
+            public boolean withinOwnPermissions(String roleKey) {
+                return !"sysAdmin".equals(roleKey);
+            }
+        });
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("第 2 行"));
+        assertTrue(errors.get(0).contains("不能分配超出自身权限的角色"));
+        assertTrue(errors.get(0).contains("sysAdmin"));
+    }
+
+    @Test
     public void validate_空文件() {
         List<String> errors = UserImportValidator.validate(Collections.emptyList(), lookup());
         assertEquals(1, errors.size());
@@ -77,41 +92,48 @@ public class UserImportValidatorTest {
     }
 
     private static UserImportValidator.Lookup lookup() {
-        Map<String, Long> depts = new HashMap<>();
-        depts.put("RD", 101L);
-        Map<String, Long> roles = new HashMap<>();
-        roles.put("common", 4L);
-        roles.put("admin", 1L);
-        return new UserImportValidator.Lookup() {
-            @Override
-            public boolean usernameExists(String username) {
-                return "admin".equals(username);
-            }
+        return new LookupStub();
+    }
 
-            @Override
-            public boolean phoneExists(String phone) {
-                return false;
-            }
+    private static class LookupStub implements UserImportValidator.Lookup {
+        private final Map<String, Long> depts = new HashMap<>();
+        private final Map<String, Long> roles = new HashMap<>();
 
-            @Override
-            public Long enabledDeptId(String deptKey) {
-                return depts.get(deptKey);
-            }
+        LookupStub() {
+            depts.put("RD", 101L);
+            roles.put("common", 4L);
+            roles.put("admin", 1L);
+            roles.put("sysAdmin", 2L);
+        }
 
-            @Override
-            public boolean deptInScope(Long deptId) {
-                return true;
-            }
+        @Override
+        public boolean usernameExists(String username) {
+            return "admin".equals(username);
+        }
 
-            @Override
-            public Long enabledRoleId(String roleKey) {
-                return roles.get(roleKey);
-            }
+        @Override
+        public boolean phoneExists(String phone) {
+            return false;
+        }
 
-            @Override
-            public boolean canAssignRole(String roleKey) {
-                return !"admin".equals(roleKey);
-            }
-        };
+        @Override
+        public Long enabledDeptId(String deptKey) {
+            return depts.get(deptKey);
+        }
+
+        @Override
+        public boolean deptInScope(Long deptId) {
+            return true;
+        }
+
+        @Override
+        public Long enabledRoleId(String roleKey) {
+            return roles.get(roleKey);
+        }
+
+        @Override
+        public boolean canAssignRole(String roleKey) {
+            return !"admin".equals(roleKey);
+        }
     }
 }

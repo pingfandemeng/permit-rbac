@@ -25,6 +25,13 @@ public final class UserImportValidator {
         Long enabledRoleId(String roleKey);
 
         boolean canAssignRole(String roleKey);
+
+        /**
+         * 角色的权限不超过当前操作员。默认放行，由导入服务按登录人覆盖。
+         */
+        default boolean withinOwnPermissions(String roleKey) {
+            return true;
+        }
     }
 
     public static List<String> validate(List<UserImportRow> rows, Lookup lookup) {
@@ -93,6 +100,8 @@ public final class UserImportValidator {
                         errors.add("第 " + line + " 行：角色编码不存在或已停用（" + roleKey + "）");
                     } else if (!lookup.canAssignRole(roleKey)) {
                         errors.add("第 " + line + " 行：不能分配超级管理员角色");
+                    } else if (!lookup.withinOwnPermissions(roleKey)) {
+                        errors.add("第 " + line + " 行：不能分配超出自身权限的角色（" + roleKey + "）");
                     }
                 }
             }

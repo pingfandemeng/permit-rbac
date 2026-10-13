@@ -21,6 +21,7 @@ import com.company.permit.system.role.entity.SysRoleMenu;
 import com.company.permit.system.role.mapper.SysRoleDeptMapper;
 import com.company.permit.system.role.mapper.SysRoleMapper;
 import com.company.permit.system.role.mapper.SysRoleMenuMapper;
+import com.company.permit.system.role.support.RoleGrantPolicy;
 import com.company.permit.system.role.vo.RoleVO;
 import com.company.permit.system.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public class SysRoleServiceImpl implements SysRoleService {
     private final SysUserMapper userMapper;
     private final DataScopeService dataScopeService;
     private final PermissionCacheService permissionCacheService;
+    private final RoleGrantPolicy roleGrantPolicy;
 
     @Override
     public PageResult<RoleVO> selectRolePage(RoleQueryDTO query) {
@@ -71,7 +73,7 @@ public class SysRoleServiceImpl implements SysRoleService {
                 .orderByAsc(SysRole::getSort));
         List<RoleVO> list = new ArrayList<>();
         for (SysRole role : roles) {
-            if (Constants.BUILTIN_ROLE_ADMIN.equals(role.getRoleKey()) && !SecurityUtils.hasWildcardPermission()) {
+            if (!roleGrantPolicy.canAssign(role)) {
                 continue;
             }
             list.add(toVo(role, false));
@@ -154,6 +156,7 @@ public class SysRoleServiceImpl implements SysRoleService {
         if (role == null) {
             throw new ServiceException(ErrorCode.C01003, "角色不存在");
         }
+        roleGrantPolicy.checkMenus(dto.getMenuIds());
         roleMenuMapper.delete(new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getRoleId, roleId));
         for (Long menuId : dto.getMenuIds()) {
             SysRoleMenu rm = new SysRoleMenu();

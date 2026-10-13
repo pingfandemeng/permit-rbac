@@ -45,7 +45,8 @@
     </el-dialog>
 
     <el-dialog v-model="menuVisible" title="分配菜单权限" width="520px">
-      <el-tree ref="menuTreeRef" :data="menus" show-checkbox node-key="menuId" :props="{ label: 'menuName', children: 'children' }" :default-expand-all="true" />
+      <p class="hint">只能勾选自己拥有的权限。灰色项超出当前账号的权限，不能授予角色。</p>
+      <el-tree ref="menuTreeRef" :data="menus" show-checkbox node-key="menuId" :props="{ label: 'menuName', children: 'children', disabled: 'disabled' }" :default-expand-all="true" />
       <template #footer>
         <el-button @click="menuVisible=false">取消</el-button>
         <el-button type="primary" @click="saveMenus">保存</el-button>
@@ -81,7 +82,9 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { addRole, assignRoleDataScope, assignRoleMenus, deleteRole, getRole, listRole, updateRole } from '@/api/system/role'
 import { menuTree } from '@/api/system/menu'
 import { deptTree } from '@/api/system/dept'
+import { useUserStore } from '@/stores/useUserStore'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const rows = ref([])
 const total = ref(0)
@@ -126,7 +129,7 @@ async function save() {
 async function openMenus(row) {
   currentRoleId.value = row.roleId
   const [tree, detail] = await Promise.all([menuTree(), getRole(row.roleId)])
-  menus.value = tree.data || []
+  menus.value = markBeyondOwnPermissions(tree.data || [])
   menuVisible.value = true
   await nextTick()
   menuTreeRef.value.setCheckedKeys(detail.data.menuIds || [])
@@ -164,5 +167,21 @@ async function remove(row) {
   ElMessage.success('已删除')
   load()
 }
+function markBeyondOwnPermissions(nodes) {
+  const owned = userStore.permissions || []
+  const wildcard = owned.includes('*:*:*')
+  return (nodes || []).map((node) => {
+    const perm = (node.perms || '').trim()
+    return {
+      ...node,
+      disabled: !wildcard && perm !== '' && !owned.includes(perm),
+      children: markBeyondOwnPermissions(node.children)
+    }
+  })
+}
 onMounted(load)
 </script>
+
+<style scoped>
+.hint { color: #6b7c86; font-size: 13px; line-height: 1.6; margin: 0 0 12px; }
+</style>

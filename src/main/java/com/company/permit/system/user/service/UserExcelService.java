@@ -17,6 +17,7 @@ import com.company.permit.system.dept.entity.SysDept;
 import com.company.permit.system.dept.mapper.SysDeptMapper;
 import com.company.permit.system.role.entity.SysRole;
 import com.company.permit.system.role.mapper.SysRoleMapper;
+import com.company.permit.system.role.support.RoleGrantPolicy;
 import com.company.permit.system.user.convert.UserConvert;
 import com.company.permit.system.user.dto.UserCreateDTO;
 import com.company.permit.system.user.dto.UserQueryDTO;
@@ -51,6 +52,7 @@ public class UserExcelService {
     private final SysRoleMapper roleMapper;
     private final SysUserService userService;
     private final DataScopeService dataScopeService;
+    private final RoleGrantPolicy roleGrantPolicy;
 
     public void export(UserQueryDTO query, HttpServletResponse response) throws IOException {
         UserQueryDTO probe = copyQuery(query);
@@ -174,6 +176,12 @@ public class UserExcelService {
                     return false;
                 }
                 return true;
+            }
+
+            @Override
+            public boolean withinOwnPermissions(String roleKey) {
+                SysRole role = findRole(roleKey);
+                return role != null && roleGrantPolicy.canAssign(role);
             }
         };
     }

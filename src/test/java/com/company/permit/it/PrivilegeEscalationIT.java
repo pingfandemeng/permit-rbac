@@ -1,6 +1,8 @@
 package com.company.permit.it;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.alibaba.excel.EasyExcel;
+import com.company.permit.system.user.excel.UserImportRow;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,7 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -28,7 +31,9 @@ import static com.company.permit.it.ItFixtures.IT_DEPT_CHILD;
 import static com.company.permit.it.ItFixtures.IT_NONE;
 import static com.company.permit.it.ItFixtures.IT_SELF;
 import static com.company.permit.it.ItFixtures.ROLE_ALL;
+import static com.company.permit.it.ItFixtures.ROLE_DEPT;
 import static com.company.permit.it.ItFixtures.ROLE_NONE;
+import static com.company.permit.it.ItFixtures.T_MKT_BY_SELF;
 import static com.company.permit.it.ItFixtures.T_RD;
 import static com.company.permit.it.ItFixtures.id;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,6 +54,8 @@ class PrivilegeEscalationIT extends AbstractApiIT {
 
     @AfterEach
     void restoreMutatedData() {
+        jdbc.update("DELETE FROM sys_user_role WHERE user_id IN (9201, 9202, 9203, 9204, 9205) "
+                + "OR role_id IN (SELECT role_id FROM sys_role WHERE role_key LIKE 'x\\_%')");
         jdbc.update("DELETE FROM sys_role_menu WHERE role_id IN (SELECT role_id FROM sys_role WHERE role_key LIKE 'x\\_%')");
         jdbc.update("DELETE FROM sys_role_dept WHERE role_id IN (SELECT role_id FROM sys_role WHERE role_key LIKE 'x\\_%')");
         jdbc.update("DELETE FROM sys_role WHERE role_key LIKE 'x\\_%'");
@@ -233,14 +240,120 @@ class PrivilegeEscalationIT extends AbstractApiIT {
     }
 
     @Test
-    void roleOptionsHideTheSuperAdminRoleFromOrdinaryOperators() {
-        Resp ordinary = get(IT_DEPT, "/api/system/role/options");
-        assertOk(ordinary);
-        assertFalse(roleKeys(ordinary).contains("admin"), ordinary.toString());
+    void roleOptionsHideRolesTheOperatorCannotAssign() {
+        Resp dept = get(IT_DEPT, "/api/system/role/options");
+        assertOk(dept);
+        assertFalse(roleKeys(dept).contains("admin"), dept.toString());
+        assertFalse(roleKeys(dept).contains("sysAdmin"), dept.toString());
+        assertFalse(roleKeys(dept).contains(IT_ALL), dept.toString());
+        assertTrue(roleKeys(dept).contains("common"), dept.toString());
+        assertTrue(roleKeys(dept).contains("deptAdmin"), dept.toString());
+        assertTrue(roleKeys(dept).contains(IT_DEPT), dept.toString());
+
+        Resp all = get(IT_ALL, "/api/system/role/options");
+        assertOk(all);
+        assertTrue(roleKeys(all).contains(IT_ALL), all.toString());
+        assertFalse(roleKeys(all).contains("sysAdmin"), all.toString());
+        assertFalse(roleKeys(all).contains("admin"), all.toString());
 
         Resp superAdmin = get("admin", "/api/system/role/options");
         assertOk(superAdmin);
         assertTrue(roleKeys(superAdmin).contains("admin"), superAdmin.toString());
+        assertTrue(roleKeys(superAdmin).contains("sysAdmin"), superAdmin.toString());
+    }
+
+    @Test
+    void anOperatorCannotAssignARoleWithPermissionsTheyDoNotHold() {
+        long target = id(T_RD);
+        assertFail(put(IT_DEPT, "/api/system/user/" + target + "/roles", roleIds(target, 2L)), 403, "B02009");
+        assertFail(put(IT_SELF, "/api/system/user/" + id(T_MKT_BY_SELF) + "/roles", roleIds(id(T_MKT_BY_SELF), ROLE_DEPT)), 403, "B02009");
+
+        Map<String, Object> create = new HashMap<>();
+        create.put("username", "x_ceiling");
+        create.put("nickname", "x");
+        create.put("deptId", 101);
+        create.put("roleIds", Collections.singletonList(2L));
+        assertFail(post(IT_DEPT, "/api/system/user", create), 403, "B02009");
+        assertEquals(Integer.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM sys_user WHERE username = 'x_ceiling'", Integer.class));
+
+        Map<String, Object> batch = new HashMap<>();
+        batch.put("userIds", Collections.singletonList(target));
+        batch.put("roleIds", Collections.singletonList(2L));
+        Resp resp = put(IT_DEPT, "/api/system/user/batchRoles", batch);
+        assertOk(resp);
+        assertEquals(0, resp.data().asInt());
+        assertEquals(Integer.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM sys_user_role WHERE user_id = ?", Integer.class, target));
+    }
+
+    @Test
+    void anOperatorCanAssignARoleWhosePermissionsAreWithinTheirOwn() {
+        long target = id(T_RD);
+        assertOk(put(IT_DEPT, "/api/system/user/" + target + "/roles", roleIds(target, ROLE_DEPT)));
+        assertEquals(Integer.valueOf(1), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user_role WHERE user_id = ? AND role_id = ?", Integer.class, target, ROLE_DEPT));
+
+        assertOk(put(IT_ALL, "/api/system/user/" + target + "/roles", roleIds(target, ROLE_ALL)));
+        assertEquals(Integer.valueOf(1), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user_role WHERE user_id = ? AND role_id = ?", Integer.class, target, ROLE_ALL));
+
+        assertOk(put("admin", "/api/system/user/" + target + "/roles", roleIds(target, 2L)));
+        assertEquals(Integer.valueOf(1), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user_role WHERE user_id = ? AND role_id = 2", Integer.class, target));
+    }
+
+    @Test
+    void anOperatorWithoutAllDataCannotAssignAnAllDataRoleEvenWhenPermissionsMatch() {
+        Map<String, Object> create = roleBody("x_all_users", "1");
+        Resp created = post("admin", "/api/system/role", create);
+        assertOk(created);
+        long roleId = created.data().asLong();
+        assertOk(put("admin", "/api/system/role/" + roleId + "/menus",
+                Collections.singletonMap("menuIds", Arrays.asList(100L, 1001L))));
+
+        long target = id(T_RD);
+        Resp denied = put(IT_DEPT, "/api/system/user/" + target + "/roles", roleIds(target, roleId));
+        assertFail(denied, 403, "B02009");
+        assertTrue(denied.body.path("msg").asText().contains("全部"), denied.toString());
+        assertEquals(Integer.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM sys_user_role WHERE user_id = ?", Integer.class, target));
+
+        assertOk(put(IT_ALL, "/api/system/user/" + target + "/roles", roleIds(target, roleId)));
+        assertEquals(Integer.valueOf(1), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user_role WHERE user_id = ? AND role_id = ?", Integer.class, target, roleId));
+    }
+
+    @Test
+    void grantingMenusBeyondOnesOwnPermissionsIsRejectedAndCannotBeUsedToEscalate() {
+        assertFail(put(IT_ALL, "/api/system/role/" + ROLE_NONE + "/menus",
+                Collections.singletonMap("menuIds", Arrays.asList(102L, 1021L))), 403, "B02009");
+        assertEquals(Integer.valueOf(0), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_role_menu WHERE role_id = ?", Integer.class, ROLE_NONE));
+
+        assertOk(put(IT_ALL, "/api/system/role/" + ROLE_NONE + "/menus",
+                Collections.singletonMap("menuIds", Arrays.asList(101L, 1011L))));
+        assertFail(put(IT_DEPT, "/api/system/user/" + id(T_RD) + "/roles", roleIds(id(T_RD), ROLE_NONE)), 403, "B02009");
+        assertEquals(Integer.valueOf(0), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user_role WHERE user_id = ?", Integer.class, id(T_RD)));
+
+        assertOk(put("admin", "/api/system/role/" + ROLE_NONE + "/menus",
+                Collections.singletonMap("menuIds", Arrays.asList(102L, 1021L))));
+        assertEquals(Integer.valueOf(2), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_role_menu WHERE role_id = ?", Integer.class, ROLE_NONE));
+    }
+
+    @Test
+    void importRejectsARoleBeyondTheOperatorsPermissions() throws Exception {
+        UserImportRow row = new UserImportRow();
+        row.setUsername("x_imp_role");
+        row.setNickname("x");
+        row.setDeptKey("RD");
+        row.setRoleKeys("sysAdmin");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        EasyExcel.write(out, UserImportRow.class).sheet("用户").doWrite(Collections.singletonList(row));
+        Resp resp = upload(IT_DEPT, "/api/system/user/import", out.toByteArray());
+        assertEquals("B01005", resp.code(), resp.toString());
+        assertTrue(resp.data().path("errors").toString().contains("超出自身权限"), resp.toString());
+        assertEquals(Integer.valueOf(0), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user WHERE username = 'x_imp_role'", Integer.class));
     }
 
     // ---------------------------------------------------------------- 令牌与权限变更
@@ -363,6 +476,13 @@ class PrivilegeEscalationIT extends AbstractApiIT {
         Set<String> keys = new HashSet<>();
         resp.data().forEach(node -> keys.add(node.path("roleKey").asText()));
         return keys;
+    }
+
+    private Map<String, Object> roleIds(long userId, long roleId) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("userId", userId);
+        body.put("roleIds", Collections.singletonList(roleId));
+        return body;
     }
 
     private Map<String, Object> roleBody(String key, String dataScope) {

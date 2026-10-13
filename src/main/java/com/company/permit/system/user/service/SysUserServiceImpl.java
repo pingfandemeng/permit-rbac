@@ -13,8 +13,8 @@ import com.company.permit.framework.web.ErrorCode;
 import com.company.permit.framework.web.PageResult;
 import com.company.permit.framework.web.ServiceException;
 import com.company.permit.system.config.service.SysConfigService;
-import com.company.permit.system.role.entity.SysRole;
 import com.company.permit.system.role.mapper.SysRoleMapper;
+import com.company.permit.system.role.support.RoleGrantPolicy;
 import com.company.permit.system.user.convert.UserConvert;
 import com.company.permit.system.user.dto.BatchRolesDTO;
 import com.company.permit.system.user.dto.BatchStatusDTO;
@@ -46,6 +46,7 @@ public class SysUserServiceImpl implements SysUserService {
     private final SysUserMapper userMapper;
     private final SysUserRoleMapper userRoleMapper;
     private final SysRoleMapper roleMapper;
+    private final RoleGrantPolicy roleGrantPolicy;
     private final DataScopeService dataScopeService;
     private final SysConfigService configService;
     private final PasswordEncoder passwordEncoder;
@@ -288,13 +289,7 @@ public class SysUserServiceImpl implements SysUserService {
     }
 
     private void validateAssignable(Long roleId) {
-        SysRole role = roleMapper.selectById(roleId);
-        if (role == null || !Constants.STATUS_NORMAL.equals(role.getStatus())) {
-            throw new ServiceException(ErrorCode.C01003, "角色不存在或已停用");
-        }
-        if (Constants.BUILTIN_ROLE_ADMIN.equals(role.getRoleKey()) && !SecurityUtils.hasWildcardPermission()) {
-            throw new ServiceException(ErrorCode.A01003, "不能分配超级管理员角色");
-        }
+        roleGrantPolicy.checkAssignable(roleMapper.selectById(roleId));
     }
 
     /**
