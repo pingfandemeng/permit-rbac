@@ -22,7 +22,7 @@
           <el-form-item prop="captchaCode">
             <div class="captcha-row">
               <el-input v-model="form.captchaCode" placeholder="验证码" />
-              <img v-if="captchaImg" :src="captchaImg" class="captcha-img" alt="captcha" @click="loadCaptcha" />
+              <img v-if="captchaImg" :src="captchaImg" class="captcha-img" alt="captcha" @click="loadCaptcha">
             </div>
           </el-form-item>
           <el-button type="primary" :loading="loading" class="submit" @click="onSubmit">登 录</el-button>

@@ -1,5 +1,5 @@
 <template>
-  <div class="page-card" v-loading="loading">
+  <div v-loading="loading" class="page-card">
     <h2>服务监控</h2>
     <el-descriptions :column="2" border>
       <el-descriptions-item label="应用">{{ info.appName }}</el-descriptions-item>

@@ -1,5 +1,5 @@
 <template>
-  <div class="page-card" v-loading="loading">
+  <div v-loading="loading" class="page-card">
     <h2>个人中心</h2>
     <el-descriptions :column="2" border>
       <el-descriptions-item label="用户名">{{ profile.username }}</el-descriptions-item>
