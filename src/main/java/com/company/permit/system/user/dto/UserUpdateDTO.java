@@ -20,6 +20,7 @@ public class UserUpdateDTO {
     private String email;
     @NotNull(message = "部门不能为空")
     private Long deptId;
+    @Size(max = 50, message = "一次最多分配 50 个角色")
     private List<Long> roleIds;
     @NotNull(message = "版本号不能为空")
     private Integer version;

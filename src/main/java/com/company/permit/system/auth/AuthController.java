@@ -11,6 +11,7 @@ import com.company.permit.system.auth.service.AuthService;
 import com.company.permit.system.auth.vo.AuthInfoVO;
 import com.company.permit.system.auth.vo.CaptchaVO;
 import com.company.permit.system.auth.vo.LoginVO;
+import com.company.permit.system.auth.vo.PublicKeyVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +36,13 @@ public class AuthController {
     @GetMapping("/captcha")
     public R<CaptchaVO> captcha() {
         return R.ok(authService.createCaptcha());
+    }
+
+    @Operation(summary = "获取登录/改密用 RSA 公钥")
+    @SecurityRequirements
+    @GetMapping("/publicKey")
+    public R<PublicKeyVO> publicKey() {
+        return R.ok(authService.publicKey());
     }
 
     @Operation(summary = "账号登录", description = "password 为 RSA 公钥加密后的 Base64；验证码一次有效。")

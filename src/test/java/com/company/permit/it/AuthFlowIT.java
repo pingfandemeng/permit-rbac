@@ -23,6 +23,13 @@ class AuthFlowIT extends AbstractApiIT {
     }
 
     @Test
+    void publicKeyIsAvailableWithoutLogin() {
+        Resp resp = get(null, "/api/auth/publicKey");
+        assertOk(resp);
+        assertTrue(resp.data().path("publicKey").asText().contains("BEGIN PUBLIC KEY"), resp.toString());
+    }
+
+    @Test
     void aCorrectLoginReturnsATokenAndDoesNotAskForAPasswordChange() {
         ItFixtures.clearLoginGuards(redis);
         Resp resp = attemptLogin(T_RD, PASSWORD, null);

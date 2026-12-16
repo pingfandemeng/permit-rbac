@@ -635,7 +635,7 @@ CREATE TABLE sys_oper_log (
 
 | 类型 | 内容 |
 | --- | --- |
-| 账号 | `admin`，密码取 `sys.user.initPassword`，`pwd_reset_flag=1`，不可删除/停用 |
+| 账号 | `admin`，密码取 `sys.user.initPassword`，首次登录不强制改密（`pwd_reset_flag=0`），不可删除/停用 |
 | 部门 | 根部门「总公司」 |
 | 角色 | 超级管理员（`admin`，data_scope=1）、系统管理员（`sysAdmin`）、部门管理员（`deptAdmin`，`dept_admin_flag=1`，data_scope=2 锁定）、普通用户（`common`） |
 | 菜单 | 系统管理（用户/角色/菜单/部门/参数）、日志监控（登录日志/操作日志/在线用户）、个人中心；含全部按钮级权限标识 |

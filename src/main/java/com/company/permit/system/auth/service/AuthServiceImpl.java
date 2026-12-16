@@ -22,6 +22,7 @@ import com.company.permit.system.auth.dto.LoginDTO;
 import com.company.permit.system.auth.vo.AuthInfoVO;
 import com.company.permit.system.auth.vo.CaptchaVO;
 import com.company.permit.system.auth.vo.LoginVO;
+import com.company.permit.system.auth.vo.PublicKeyVO;
 import com.company.permit.system.auth.vo.RouterVO;
 import com.company.permit.system.config.service.SysConfigService;
 import com.company.permit.system.dept.entity.SysDept;
@@ -71,6 +72,13 @@ public class AuthServiceImpl implements AuthService {
         CaptchaVO vo = new CaptchaVO();
         vo.setCaptchaKey(key);
         vo.setImg(captcha.toBase64());
+        vo.setPublicKey(rsaService.publicKeyPem());
+        return vo;
+    }
+
+    @Override
+    public PublicKeyVO publicKey() {
+        PublicKeyVO vo = new PublicKeyVO();
         vo.setPublicKey(rsaService.publicKeyPem());
         return vo;
     }
@@ -162,7 +170,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     /**
-     * 首次登录或管理员重置（pwd_reset_flag=1），或密码超过有效期，登录后都必须先改密码。
+     * 管理员重置密码（pwd_reset_flag=1）或密码超过有效期时，登录后必须先改密码。
+     * 首次登录不再强制改密。
      */
     private boolean mustChangePassword(SysUser user) {
         if (Constants.FLAG_YES.equals(user.getPwdResetFlag())) {

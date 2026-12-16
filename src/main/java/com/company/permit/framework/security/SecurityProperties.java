@@ -17,4 +17,15 @@ public class SecurityProperties {
      * /api/auth/check 是否强制校验接入方 appId / appSecret 并按 appId 限流。
      */
     private boolean appCheckEnabled = true;
+
+    /**
+     * 登录/改密使用的 RSA 私钥，支持 PEM 或 Base64（可含换行转义）。
+     * 为空时启动生成临时密钥，仅适合单实例开发环境。
+     */
+    private String rsaPrivateKey = "";
+
+    /**
+     * 可选的 RSA 公钥。只配置私钥时由私钥推导公钥。
+     */
+    private String rsaPublicKey = "";
 }

@@ -4,6 +4,8 @@ import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -20,6 +22,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import javax.servlet.http.HttpServletRequest;
+import javax.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -59,6 +62,26 @@ public class GlobalExceptionHandler {
                     .stream().map(FieldError::getDefaultMessage).collect(Collectors.joining("; "));
         }
         return ResponseEntity.ok(R.fail(ErrorCode.C01003, msg));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<R<Void>> handleConstraint(ConstraintViolationException e) {
+        String msg = e.getConstraintViolations().stream()
+                .map(v -> v.getMessage())
+                .collect(Collectors.joining("; "));
+        return ResponseEntity.ok(R.fail(ErrorCode.C01003, msg));
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<R<Void>> handleDuplicateKey(DuplicateKeyException e) {
+        log.warn("唯一约束冲突: {}", e.getClass().getSimpleName());
+        return ResponseEntity.ok(R.fail(ErrorCode.C01003, "数据已存在，请勿重复提交"));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<R<Void>> handleDataIntegrity(DataIntegrityViolationException e) {
+        log.warn("数据约束校验失败: {}", e.getClass().getSimpleName());
+        return ResponseEntity.ok(R.fail(ErrorCode.C01003, "数据不符合约束，请检查后重试"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

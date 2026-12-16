@@ -27,7 +27,7 @@
           </el-form-item>
           <el-button type="primary" :loading="loading" class="submit" @click="onSubmit">登 录</el-button>
         </el-form>
-        <p class="hint">初始账号 admin / Admin@123456，首次登录须修改密码。</p>
+        <p class="hint">初始账号 admin / Admin@123456，登录后请及时修改密码。</p>
       </div>
     </div>
   </div>

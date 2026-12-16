@@ -41,7 +41,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getCaptcha } from '@/api/auth'
+import { getPublicKey } from '@/api/auth'
 import { getProfile, updatePassword, updateProfile } from '@/api/system/profile'
 import { encryptPassword } from '@/utils/crypto'
 import { useUserStore } from '@/stores/useUserStore'
@@ -95,8 +95,8 @@ async function changePwd() {
   }
 }
 onMounted(async () => {
-  const captcha = await getCaptcha()
-  publicKey.value = captcha.data.publicKey
+  const res = await getPublicKey()
+  publicKey.value = res.data.publicKey
   load()
 })
 </script>

@@ -232,9 +232,9 @@ INSERT INTO sys_role_menu (role_id, menu_id) VALUES
 -- 普通用户：个人中心
 INSERT INTO sys_role_menu (role_id, menu_id) VALUES (4, 3);
 
--- 超级管理员账号：初始密码 Admin@123456，首次登录强制改密
+-- 超级管理员账号：初始密码 Admin@123456，首次登录不强制改密
 INSERT INTO sys_user (user_id, username, password, nickname, phone, email, dept_id, status, pwd_reset_flag, lock_status, version, create_by, create_time, remark) VALUES
-(1, 'admin', '$2a$10$HhmaU1UBKg3Xn/urdkj8CO5UMgFJE7qKJqOXuoORhUVp4gYwpdsq2', '超级管理员', '13800000000', 'admin@company.com', 100, '0', '1', '0', 0, '1', NOW(), '内置账号，不可删除、不可停用');
+(1, 'admin', '$2a$10$HhmaU1UBKg3Xn/urdkj8CO5UMgFJE7qKJqOXuoORhUVp4gYwpdsq2', '超级管理员', '13800000000', 'admin@company.com', 100, '0', '0', '0', 0, '1', NOW(), '内置账号，不可删除、不可停用');
 
 INSERT INTO sys_user_role (user_id, role_id) VALUES (1, 1);
 

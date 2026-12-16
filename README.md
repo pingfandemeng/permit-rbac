@@ -22,7 +22,7 @@
 | --- | --- |
 | 用户名 | `admin` |
 | 初始密码 | `Admin@123456` |
-| 说明 | 种子数据 `pwd_reset_flag=1`，**首次登录必须修改密码**。超级管理员权限由 `StpInterface` 返回 `*:*:*`，不依赖角色表。 |
+| 说明 | 初始密码 `Admin@123456`，**首次登录不再强制修改密码**，建议登录后及时修改。超级管理员权限由 `StpInterface` 返回 `*:*:*`，不依赖角色表。 |
 
 ## 本地启动
 
@@ -81,6 +81,8 @@ docker compose --profile full up -d --build
 
 会同时启动 MySQL、Redis、应用（仅本机 18080）和 Nginx（默认 **http://127.0.0.1:8088**，可用 `NGINX_PORT` 修改）。只想起依赖时仍然用 `docker compose up -d`。
 
+生产 profile 要求配置 `PERMIT_RSA_PRIVATE_KEY`（以及可选的 `PERMIT_RSA_PUBLIC_KEY`），否则应用会拒绝启动，避免多实例之间公钥不一致导致登录失败。
+
 Nginx 配置见 `deploy/nginx/permit.conf`，HTTPS 示例见 `deploy/nginx/permit-https.conf.example`，上线与回滚步骤见 [docs/deploy.md](docs/deploy.md)。
 
 ### 生产相关环境变量
@@ -92,6 +94,8 @@ Nginx 配置见 `deploy/nginx/permit.conf`，HTTPS 示例见 `deploy/nginx/permi
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `127.0.0.1` / `6379` / 空 | Redis 连接 |
 | `API_DOC_ENABLED` | `false` | 是否开放 Knife4j 与 `/v3/api-docs` |
 | `CORS_ALLOWED_ORIGINS` | 空（仅同源） | 允许跨域的业务系统域名，逗号分隔，支持通配 |
+| `PERMIT_RSA_PRIVATE_KEY` | 空 | 生产必填，登录密码解密私钥，支持 PEM/Base64（PKCS#8） |
+| `PERMIT_RSA_PUBLIC_KEY` | 空 | 可选；不配时由私钥推导 |
 
 ## 测试与 CI
 
@@ -136,7 +140,7 @@ GRANT ALL ON permit_test.* TO 'permit'@'%';
 - 系统参数 `sys.pwd.expireDays`（系统管理 → 参数配置），默认 90 天，取值 0-3650，`0` 表示不启用。
 - 起算时间为最近一次改密时间；从未改过密码的账号（如迁移数据）按创建时间计算。超过天数后，登录响应的 `pwdResetRequired` 为 `true`，只能访问改密相关接口，其余接口返回 `A01007`，前端自动跳转改密页。
 - 每次请求都按会话里的起算时间和当前参数判断，所以长会话中途到期、或管理员调整有效期，都会在下一次请求生效。改密成功后清除会话，需用新密码重新登录，计时重新开始。新密码不能与旧密码相同。
-- 首次登录（`pwd_reset_flag=1`）与管理员重置密码仍然强制改密，不受该参数影响。
+- 管理员重置密码仍然强制改密；首次登录不再强制改密，不受该参数影响。
 
 ## 业务系统接入
 
@@ -162,10 +166,11 @@ curl -H "Authorization: Bearer <用户 token>" \
 
 开发环境（`dev`）在 RSA 解密失败时允许明文密码，便于接口调试。生产配置 `permit.security.allow-plaintext-password=false`，解密失败即视为密码错误。
 
+RSA 公钥/私钥可通过 `PERMIT_RSA_PUBLIC_KEY` / `PERMIT_RSA_PRIVATE_KEY`（PEM 或 Base64）配置；生产未配置私钥会启动失败，避免多实例登录失败。前端改密页通过 `GET /api/auth/publicKey` 获取公钥，不再为了公钥请求验证码接口。
+
 ## 本期未做（TODO）
 
 - 登录日志按月分表归档任务。
-- RSA 密钥目前每个进程各自生成，多实例部署前需改为固定密钥（配置或密钥库）。
 - 列表查询里的关键字按 `LIKE` 匹配，用户输入的 `_`、`%` 没有转义，会被当作通配符（只影响查询结果，不涉及越权）。
 
 ## 角色分配上限

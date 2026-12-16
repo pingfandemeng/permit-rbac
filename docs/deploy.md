@@ -19,7 +19,8 @@
 - 使用 `prod` 配置（`--spring.profiles.active=prod`），通过环境变量提供数据库与 Redis 连接，见 README「生产相关环境变量」。
 - `permit.security.allow-plaintext-password` 保持 `false`（`prod` 不会覆盖它）。
 - 生产默认关闭 Knife4j 与跨域；业务系统前端跨域调用时设置 `CORS_ALLOWED_ORIGINS`。
-- RSA 密钥每个进程各自生成，**目前只支持单实例**。多实例前需改为固定密钥，否则登录页拿到的公钥与另一实例不一致会导致密码解密失败。
+- 生产必须配置 `PERMIT_RSA_PRIVATE_KEY`（可选 `PERMIT_RSA_PUBLIC_KEY`），支持 PEM 或 Base64（PKCS#8 私钥 / X.509 公钥）；未配置时应用会拒绝启动，避免多实例公钥不一致。
+- 多实例部署时所有实例必须使用同一组 RSA 密钥；未配置固定密钥的系统只适合单实例开发环境。
 - 应用端口不要直接暴露到公网。登录限流与日志里的 IP 取自 `X-Forwarded-For`，直连时该头可被伪造。
 
 ## 3. Nginx

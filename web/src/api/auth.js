@@ -4,6 +4,10 @@ export function getCaptcha() {
   return request({ url: '/api/auth/captcha', method: 'get' })
 }
 
+export function getPublicKey() {
+  return request({ url: '/api/auth/publicKey', method: 'get' })
+}
+
 export function login(data) {
   return request({ url: '/api/auth/login', method: 'post', data })
 }

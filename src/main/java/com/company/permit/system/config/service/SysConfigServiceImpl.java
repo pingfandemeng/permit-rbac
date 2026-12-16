@@ -3,6 +3,7 @@ package com.company.permit.system.config.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.company.permit.framework.cache.CacheKeys;
+import com.company.permit.framework.log.LogChangeContext;
 import com.company.permit.framework.web.Constants;
 import com.company.permit.framework.web.ErrorCode;
 import com.company.permit.framework.web.PageResult;
@@ -18,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -83,6 +86,8 @@ public class SysConfigServiceImpl implements SysConfigService {
         if (cfg == null) {
             throw new ServiceException(ErrorCode.B05002, "参数不存在");
         }
+        LogChangeContext.set(changeValue(cfg.getConfigKey(), cfg.getConfigValue()),
+                changeValue(cfg.getConfigKey(), dto.getConfigValue()));
         validate(cfg.getConfigKey(), dto.getConfigValue());
         cfg.setConfigValue(dto.getConfigValue());
         if (dto.getRemark() != null) {
@@ -187,8 +192,19 @@ public class SysConfigServiceImpl implements SysConfigService {
         return vo;
     }
 
+    private Map<String, Object> changeValue(String key, String value) {
+        Map<String, Object> change = new LinkedHashMap<>();
+        change.put("configKey", key);
+        change.put("configValue", maskIfSecret(key, value));
+        return change;
+    }
+
     private String maskIfSecret(String key, String value) {
         if (Constants.CFG_INIT_PASSWORD.equals(key)) {
+            return "****";
+        }
+        String lower = key == null ? "" : key.toLowerCase();
+        if (lower.contains("password") || lower.contains("secret")) {
             return "****";
         }
         return value;

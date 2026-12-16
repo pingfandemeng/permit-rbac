@@ -82,7 +82,7 @@
     </el-dialog>
 
     <el-dialog v-model="importVisible" title="导入用户" width="520px" @closed="resetImport">
-      <p class="hint">请使用模板。列：用户名、姓名、手机号、邮箱、部门编码、角色编码。多个角色用英文逗号分隔。校验全部通过后才会写入，初始密码取系统参数，首次登录需修改。</p>
+      <p class="hint">请使用模板。列：用户名、姓名、手机号、邮箱、部门编码、角色编码。多个角色用英文逗号分隔。校验全部通过后才会写入，初始密码取系统参数，管理员重置后需修改。</p>
       <div class="toolbar">
         <el-button @click="downloadTemplate">下载模板</el-button>
         <el-upload :auto-upload="false" :limit="1" accept=".xlsx,.xls" :on-change="onFile" :on-remove="() => (rawFile = null)">

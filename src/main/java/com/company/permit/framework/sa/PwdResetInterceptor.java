@@ -18,7 +18,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * 需要先改密码的账号（首次登录、管理员重置、密码已过期）只能访问改密相关接口。
+ * 需要先改密码的账号（管理员重置、密码已过期）只能访问改密相关接口。
  * 过期按会话里的起算时间和当前配置逐次判断，长会话中途过期或调整有效期都会在下一次请求生效。
  */
 @Component
@@ -29,6 +29,7 @@ public class PwdResetInterceptor implements HandlerInterceptor {
             "/api/auth/logout",
             "/api/auth/info",
             "/api/auth/check",
+            "/api/auth/publicKey",
             "/api/system/profile",
             "/api/system/profile/password"
     ));

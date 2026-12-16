@@ -115,6 +115,7 @@ public class SysRoleServiceImpl implements SysRoleService {
         if (db == null) {
             throw new ServiceException(ErrorCode.C01003, "角色不存在");
         }
+        guardBuiltinAdminRole(db, dto.getDataScope(), dto.getStatus(), dto.getDeptAdminFlag());
         db.setRoleName(dto.getRoleName());
         db.setSort(dto.getSort() == null ? db.getSort() : dto.getSort());
         db.setStatus(dto.getStatus() == null ? db.getStatus() : dto.getStatus());
@@ -156,6 +157,9 @@ public class SysRoleServiceImpl implements SysRoleService {
         if (role == null) {
             throw new ServiceException(ErrorCode.C01003, "角色不存在");
         }
+        if (isBuiltinAdminRole(role) && !SecurityUtils.hasWildcardPermission()) {
+            throw new ServiceException(ErrorCode.A01003, "内置管理员角色仅超级管理员可修改");
+        }
         roleGrantPolicy.checkMenus(dto.getMenuIds());
         roleMenuMapper.delete(new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getRoleId, roleId));
         for (Long menuId : dto.getMenuIds()) {
@@ -177,6 +181,14 @@ public class SysRoleServiceImpl implements SysRoleService {
         if (role == null) {
             throw new ServiceException(ErrorCode.C01003, "角色不存在");
         }
+        if (isBuiltinAdminRole(role)) {
+            if (!SecurityUtils.hasWildcardPermission()) {
+                throw new ServiceException(ErrorCode.A01003, "内置管理员角色仅超级管理员可修改");
+            }
+            if (!DataScopeMerger.ALL.equals(dto.getDataScope())) {
+                throw new ServiceException(ErrorCode.B02009, "内置管理员角色的数据范围不可修改");
+            }
+        }
         if (Constants.FLAG_YES.equals(role.getDeptAdminFlag()) && !DataScopeMerger.DEPT_AND_CHILD.equals(dto.getDataScope())) {
             throw new ServiceException(ErrorCode.B02007);
         }
@@ -195,6 +207,31 @@ public class SysRoleServiceImpl implements SysRoleService {
             }
         }
         dataScopeService.evictByRoleId(roleId);
+    }
+
+    private boolean isBuiltinAdminRole(SysRole role) {
+        return role != null && Constants.BUILTIN_ROLE_ADMIN.equals(role.getRoleKey());
+    }
+
+    /**
+     * 内置管理员角色是数据权限的兜底，任何普通管理员都不能改小它的范围、停用它或把它改成部门管理员。
+     */
+    private void guardBuiltinAdminRole(SysRole role, String dataScope, String status, String deptAdminFlag) {
+        if (!isBuiltinAdminRole(role)) {
+            return;
+        }
+        if (!SecurityUtils.hasWildcardPermission()) {
+            throw new ServiceException(ErrorCode.A01003, "内置管理员角色仅超级管理员可修改");
+        }
+        if (dataScope != null && !DataScopeMerger.ALL.equals(dataScope)) {
+            throw new ServiceException(ErrorCode.B02009, "内置管理员角色的数据范围不可修改");
+        }
+        if (Constants.STATUS_DISABLE.equals(status)) {
+            throw new ServiceException(ErrorCode.B02009, "内置管理员角色不可停用");
+        }
+        if (Constants.FLAG_YES.equals(deptAdminFlag)) {
+            throw new ServiceException(ErrorCode.B02009, "内置管理员角色不能设为部门管理员");
+        }
     }
 
     private void applyDeptAdminAndScope(SysRole role, String deptAdminFlag, String dataScope, boolean creating) {

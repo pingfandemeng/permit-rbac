@@ -1,6 +1,8 @@
 package com.company.permit.framework.log;
 
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.company.permit.framework.util.IpUtils;
 import com.company.permit.framework.util.SecurityUtils;
@@ -17,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -40,6 +43,8 @@ public class LogAspect {
         SENSITIVE.add("captchaCode");
         SENSITIVE.add("appSecret");
         SENSITIVE.add("secret");
+        // 参数配置可能包含默认密码；正常修改路径会用 LogChangeContext 提供已脱敏的前后值。
+        SENSITIVE.add("configValue");
     }
 
     private final OperLogWriter operLogWriter;
@@ -47,6 +52,7 @@ public class LogAspect {
     @Around("@annotation(operLog)")
     public Object around(ProceedingJoinPoint point, Log operLog) throws Throwable {
         long start = System.currentTimeMillis();
+        LogChangeContext.clear();
         OperLogBO bo = new OperLogBO();
         bo.setTitle(operLog.title());
         bo.setOperType(operLog.operType().getCode());
@@ -54,10 +60,10 @@ public class LogAspect {
         bo.setOperName(SecurityUtils.getUsername());
         bo.setTraceId(TraceIdHolder.get());
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        HttpServletRequest request = null;
         if (attrs != null) {
-            HttpServletRequest request = attrs.getRequest();
+            request = attrs.getRequest();
             bo.setOperIp(IpUtils.getIp(request));
-            bo.setOperParam(buildParams(point, request));
         }
         try {
             Object result = point.proceed();
@@ -68,33 +74,42 @@ public class LogAspect {
             bo.setErrorMsg(StrUtil.sub(ex.getMessage(), 0, 1800));
             throw ex;
         } finally {
+            bo.setOperParam(buildParams(point));
             bo.setCostTime(System.currentTimeMillis() - start);
             try {
                 operLogWriter.writeAsync(bo);
             } catch (Exception e) {
                 log.warn("写入操作日志失败", e);
+            } finally {
+                LogChangeContext.clear();
             }
         }
     }
 
-    private String buildParams(ProceedingJoinPoint point, HttpServletRequest request) {
+    private String buildParams(ProceedingJoinPoint point) {
         try {
             Map<String, Object> map = new LinkedHashMap<>();
-            MethodSignature signature = (MethodSignature) point.getSignature();
-            String[] names = signature.getParameterNames();
-            Object[] args = point.getArgs();
-            if (names != null) {
-                for (int i = 0; i < names.length && i < args.length; i++) {
-                    Object arg = args[i];
-                    if (arg instanceof HttpServletRequest || arg instanceof HttpServletResponse || arg instanceof MultipartFile) {
-                        continue;
+            LogChangeContext.Change change = LogChangeContext.get();
+            if (change != null) {
+                map.put("before", change.getBefore());
+                map.put("after", change.getAfter());
+            } else {
+                MethodSignature signature = (MethodSignature) point.getSignature();
+                String[] names = signature.getParameterNames();
+                Object[] args = point.getArgs();
+                if (names != null) {
+                    for (int i = 0; i < names.length && i < args.length; i++) {
+                        Object arg = args[i];
+                        if (arg instanceof HttpServletRequest || arg instanceof HttpServletResponse || arg instanceof MultipartFile) {
+                            continue;
+                        }
+                        map.put(names[i], mask(arg));
                     }
-                    map.put(names[i], mask(arg));
                 }
             }
             String json = JSONUtil.toJsonStr(map);
             if (json != null && json.length() > 2000) {
-                json = json.substring(0, 2000);
+                json = StrUtil.sub(json, 0, 2000);
             }
             return json;
         } catch (Exception e) {
@@ -108,19 +123,34 @@ public class LogAspect {
         }
         try {
             String json = JSONUtil.toJsonStr(arg);
-            cn.hutool.json.JSON parsed = JSONUtil.parse(json);
-            if (parsed instanceof cn.hutool.json.JSONObject) {
-                cn.hutool.json.JSONObject obj = (cn.hutool.json.JSONObject) parsed;
-                for (String key : SENSITIVE) {
-                    if (obj.containsKey(key)) {
-                        obj.set(key, "******");
-                    }
-                }
-                return obj;
+            if (json != null && json.trim().startsWith("[")) {
+                return maskNode(JSONUtil.parseArray(json));
             }
-            return parsed;
+            return maskNode(JSONUtil.parseObj(json));
         } catch (Exception e) {
             return String.valueOf(arg);
         }
+    }
+
+    private Object maskNode(Object node) {
+        if (node instanceof JSONObject) {
+            JSONObject obj = (JSONObject) node;
+            for (String key : new ArrayList<>(obj.keySet())) {
+                if (SENSITIVE.contains(key)) {
+                    obj.put(key, "******");
+                } else {
+                    obj.put(key, maskNode(obj.get(key)));
+                }
+            }
+            return obj;
+        }
+        if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.size(); i++) {
+                array.put(i, maskNode(array.get(i)));
+            }
+            return array;
+        }
+        return node;
     }
 }

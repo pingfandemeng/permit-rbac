@@ -41,13 +41,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/auth/check");
         registry.addInterceptor(new SaInterceptor(handle -> SaRouter
                         .match("/api/**")
-                        .notMatch("/api/auth/login", "/api/auth/captcha")
+                        .notMatch("/api/auth/login", "/api/auth/captcha", "/api/auth/publicKey")
                         .check(r -> StpUtil.checkLogin())))
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/login", "/api/auth/captcha", "/actuator/**");
+                .excludePathPatterns("/api/auth/login", "/api/auth/captcha", "/api/auth/publicKey", "/actuator/**");
         registry.addInterceptor(pwdResetInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/login", "/api/auth/captcha", "/api/auth/logout",
+                .excludePathPatterns("/api/auth/login", "/api/auth/captcha", "/api/auth/publicKey", "/api/auth/logout",
                         "/api/system/profile/password", "/actuator/**");
         registry.addInterceptor(dataScopeInterceptor)
                 .addPathPatterns("/api/**");

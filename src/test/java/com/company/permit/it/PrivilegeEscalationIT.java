@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PrivilegeEscalationIT extends AbstractApiIT {
 
     private static final Set<String> PUBLIC_PATHS = new HashSet<>(Arrays.asList(
-            "/api/auth/login", "/api/auth/captcha"));
+            "/api/auth/login", "/api/auth/captcha", "/api/auth/publicKey"));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -440,20 +440,30 @@ class PrivilegeEscalationIT extends AbstractApiIT {
     }
 
     @Test
-    void createdUsersAlwaysGetTheInitialPasswordAndMustChangeIt() {
+    void createdUsersAlwaysGetTheInitialPasswordWithoutBeingForcedToChangeIt() {
         Map<String, Object> body = new HashMap<>();
         body.put("username", "x_mass");
         body.put("nickname", "x");
         body.put("deptId", 101);
         body.put("password", "Hacked@123456");
         body.put("status", "1");
-        body.put("pwdResetFlag", "0");
+        body.put("pwdResetFlag", "1");
         assertOk(post(IT_DEPT, "/api/system/user", body));
 
         Map<String, Object> row = jdbc.queryForMap("SELECT password, status, pwd_reset_flag FROM sys_user WHERE username = 'x_mass'");
         assertFalse(new BCryptPasswordEncoder().matches("Hacked@123456", String.valueOf(row.get("password"))));
         assertEquals("0", String.valueOf(row.get("status")));
-        assertEquals("1", String.valueOf(row.get("pwd_reset_flag")));
+        assertEquals("0", String.valueOf(row.get("pwd_reset_flag")));
+    }
+
+    @Test
+    void builtinAdminRoleCannotBeDowngradedByANormalOperator() {
+        assertFail(put(IT_ALL, "/api/system/role", roleEditBody(1L, "3", "0")), 403, "A01003");
+        assertFail(put(IT_ALL, "/api/system/role/1/dataScope", scopeBody("3")), 403, "A01003");
+        assertFail(put(IT_ALL, "/api/system/role/1/menus",
+                Collections.singletonMap("menuIds", Collections.singletonList(101L))), 403, "A01003");
+        assertFail(put("admin", "/api/system/role/1/dataScope", scopeBody("3")), 403, "B02009");
+        assertEquals("1", scopeOf(1L));
     }
 
     // ---------------------------------------------------------------- helpers

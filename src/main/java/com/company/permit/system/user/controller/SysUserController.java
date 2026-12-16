@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.constraints.Size;
 import java.io.IOException;
 import java.util.List;
 
@@ -137,7 +138,7 @@ public class SysUserController {
     @SaCheckPermission("system:user:remove")
     @Log(title = "批量删除用户", operType = OperType.DELETE)
     @RepeatSubmit
-    public R<Integer> batchDelete(@RequestBody List<Long> userIds) {
+    public R<Integer> batchDelete(@RequestBody @Size(max = 200, message = "一次最多删除 200 个用户") List<Long> userIds) {
         return R.ok(userService.batchDelete(userIds));
     }
 

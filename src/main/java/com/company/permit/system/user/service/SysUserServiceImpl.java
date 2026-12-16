@@ -104,7 +104,7 @@ public class SysUserServiceImpl implements SysUserService {
         user.setEmail(dto.getEmail() == null ? "" : dto.getEmail());
         user.setDeptId(dto.getDeptId());
         user.setStatus(Constants.STATUS_NORMAL);
-        user.setPwdResetFlag(Constants.FLAG_YES);
+        user.setPwdResetFlag(Constants.FLAG_NO);
         user.setLockStatus(Constants.FLAG_NO);
         String init = configService.getValue(Constants.CFG_INIT_PASSWORD);
         user.setPassword(passwordEncoder.encode(init));
@@ -139,7 +139,9 @@ public class SysUserServiceImpl implements SysUserService {
         if (rows == 0) {
             throw new ServiceException(ErrorCode.C01002);
         }
-        replaceRoles(dto.getUserId(), dto.getRoleIds(), true);
+        if (dto.getRoleIds() != null) {
+            replaceRoles(dto.getUserId(), dto.getRoleIds(), true);
+        }
         permissionCacheService.evict(dto.getUserId());
         dataScopeService.evict(dto.getUserId());
     }
